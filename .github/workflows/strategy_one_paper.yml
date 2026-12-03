@@ -1,0 +1,41 @@
+name: Strategy 1 - XLK paper shadow track
+
+on:
+  schedule:
+    # GitHub cron is UTC. Two runs cover both US summer and winter time;
+    # the bot itself only acts when it is 12-50 minutes before the close.
+    - cron: "25 19,20 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "normal / force / dry-run"
+        default: "normal"
+
+permissions:
+  contents: write   # to commit the daily log line
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q alpaca-py pandas numpy
+      - name: Run bot
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          if [ "$MODE" = "force" ]; then ARGS="--force";
+          elif [ "$MODE" = "dry-run" ]; then ARGS="--force --dry-run";
+          else ARGS=""; fi
+          python paper_bot/strategy_one_bot.py $ARGS
+      - name: Commit log
+        run: |
+          git config user.name "shadow-bot"
+          git config user.email "shadow-bot@users.noreply.github.com"
+          git add logs/ || true
+          git diff --cached --quiet || (git commit -m "Strategy 1 log $(date -u +%F)" && git push)
