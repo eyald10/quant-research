@@ -1,0 +1,6 @@
+vectorbt
+yfinance
+pandas
+numpy
+matplotlib
+alpaca-py
